@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>말랑말랑 교실용 돌림판 & 타이머</title>
+    <!-- 귀여운 둥근 한글 폰트 Jua 로드 -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <style>
+        /* 초귀염 파스텔/젤리 테마 설정 */
+        :root {
+            --primary: #FF75B5; /* 사랑스러운 캔디 핑크 */
+            --primary-light: #FFB3D1; /* 부드러운 딸기우유 */
+            --bg-gradient: linear-gradient(135deg, #FFDEE9 0%, #B5FFFC 100%); /* 몽글몽글 솜사탕 그라데이션 */
+            --panel-bg: rgba(255, 255, 255, 0.93);
+            --text-main: #4A3E3D; /* 부드러운 초코 브라운 색상 */
+            --text-muted: #8E7C77;
+            --accent-green: #90F1CC; /* 멜론 소다 */
+            --accent-red: #FF7B72; /* 토마토 레드 */
+            --accent-yellow: #FFE380; /* 바나나 옐로우 */
+            --shadow: 0 15px 0px rgba(220, 180, 200, 0.25), 0 25px 50px rgba(0, 0, 0, 0.05);
+            --button-shadow: 0 8px 0px #D85C95;
+            --font-family: 'Jua', 'Pretendard', system-ui, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 20px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* 아기자기한 배경 떠다니는 구름 장식 */
+        body::before, body::after {
+            content: "☁️";
+            position: absolute;
+            font-size: 4rem;
+            opacity: 0.25;
+            z-index: -1;
+            animation: floating 8s infinite ease-in-out alternate;
+        }
+        body::before { top: 10%; left: 5%; }
+        body::after { bottom: 15%; right: 5%; animation-delay: 2s; }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+            margin-top: 10px;
+            animation: bounce 3s infinite ease-in-out;
+        }
+
+        header h1 {
+            font-size: 3.2rem;
+            font-weight: normal;
+            color: #FF5E9D;
+            text-shadow: 3px 3px 0px #FFF;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        header h1 span.emoji {
+            font-size: 3.8rem;
+            display: inline-block;
+        }
+
+        header p {
+            font-size: 1.3rem;
+            color: #725D5B;
+            margin-top: 8px;
+            background: rgba(255, 255, 255, 0.7);
+            padding: 6px 20px;
+            border-radius: 30px;
+            display: inline-block;
+            border: 2px solid #FFF;
+            box-shadow: 0 4px 0px rgba(0,0,0,0.03);
+        }
+
+        /* 메인 레이아웃: 반응형 2컬럼 */
+        .main-container {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 35px;
+            width: 100%;
+            max-width: 1350px;
+            align-items: start;
+        }
+
+        /* 몽글몽글 스티커 스타일의 카드 */
+        .card {
+            background: var(--panel-bg);
+            border-radius: 40px;
+            padding: 35px;
+            box-shadow: var(--shadow);
+            border: 6px solid #FFF;
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+
+        .card:hover {
+            transform: translateY(-8px) scale(1.01);
+        }
+
+        .card-title {
+            font-size: 2.1rem;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 4px dashed var(--primary-light);
+            padding-bottom: 12px;
+            color: var(--primary);
+            text-shadow: 1px 1px 0px #FFF;
+        }
+
+        /* --- 1. 돌림판 영역 스타일 --- */
+        .roulette-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .roulette-container {
+            position: relative;
+            width: 440px;
+            height: 440px;
+            margin: 20px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 돌림판 위 핑크 하트 포인터 */
+        .pointer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 45px;
+            height: 45px;
+            z-index: 10;
+            font-size: 2.8rem;
+            text-align: center;
+            line-height: 1;
+            filter: drop-shadow(0px 5px 3px rgba(0, 0, 0, 0.15));
+            animation: heart-beat 1s infinite alternate ease-in-out;
+        }
+
+        canvas#rouletteCanvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-shadow: 0 15px 0px #FFD2E4, 0 25px 40px rgba(0, 0, 0, 0.12);
+            border: 10px solid #FFF;
+            background: #FFF;
+            transition: transform 8s cubic-bezier(0.1, 0.8, 0.1, 1);
+        }
+
+        /* 가운데 스마일스타 핀 */
+        .center-pin {
+            position: absolute;
+            width: 65px;
+            height: 65px;
+            background: var(--accent-yellow);
+            border: 5px solid #FFF;
+            border-radius: 50%;
+            z-index: 5;
+            box-shadow: 0 6px 0px #E1BE3B, 0 8px 15px rgba(0,0,0,0.15);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            color: var(--text-main);
+            transition: transform 0.1s;
+        }
+
+        .center-pin span {
+            font-size: 1.5rem;
+            line-height: 0.8;
+        }
+
+        .center-pin small {
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .center-pin:active {
+            transform: scale(0.9) translateY(4px);
+            box-shadow: 0 2px 0px #E1BE3B;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            width: 100%;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        /* 3D 통통튀는 말랑 젤리 버튼 */
+        .btn {
+            padding: 14px 32px;
+            font-size: 1.5rem;
+            font-family: var(--font-family);
+            border: 4px solid #FFF;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.4);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 8px 0px rgba(0,0,0,0.1);
+        }
+
+        .btn:active {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0px rgba(0,0,0,0.1) !important;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: #FFF;
+            box-shadow: 0 8px 0px #D85C95, 0 10px 20px rgba(255, 117, 181, 0.3);
+        }
+        .btn-primary:hover {
+            background-color: #FF5E9D;
+        }
+
+        .btn-secondary {
+            background-color: #B2A4FF;
+            color: #FFF;
+            box-shadow: 0 8px 0px #8F80EA, 0 10px 20px rgba(178, 164, 255, 0.3);
+        }
+        .btn-secondary:hover {
+            background-color: #9A89FF;
+        }
+
+        .btn-success {
+            background-color: var(--accent-green);
+            color: var(--text-main);
+            box-shadow: 0 8px 0px #6CC7A3, 0 10px 15px rgba(144, 241, 204, 0.3);
+        }
+        .btn-success:hover {
+            background-color: #76DCB6;
+        }
+
+        .btn-danger {
+            background-color: var(--accent-red);
+            color: #FFF;
+            box-shadow: 0 8px 0px #D85A52, 0 10px 15px rgba(255, 123, 114, 0.3);
+        }
+        .btn-danger:hover {
+            background-color: #FF5F54;
+        }
+
+        /* 명단 관리자 영역 */
+        .member-manager {
+            width: 100%;
+            margin-top: 25px;
+            background: #FFEAF3;
+            padding: 22px;
+            border-radius: 30px;
+            border: 4px dashed var(--primary-light);
+        }
+
+        .member-input-area {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .text-input {
+            flex: 1;
+            padding: 12px 18px;
+            font-size: 1.2rem;
+            font-family: var(--font-family);
+            border: 3px solid #FFF;
+            border-radius: 20px;
+            outline: none;
+            box-shadow: inset 0 4px 6px rgba(0,0,0,0.03);
+            transition: all 0.2s;
+            color: var(--text-main);
+        }
+
+        .text-input:focus {
+            border-color: var(--primary);
+            background-color: #FFF;
+        }
+
+        .member-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            max-height: 150px;
+            overflow-y: auto;
+            padding: 10px;
+            background: #FFF;
+            border-radius: 20px;
+            border: 3px solid #FFF;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        .member-tag {
+            background: #FFE8F2;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 1.1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 2px solid #FFF;
+            color: var(--text-main);
+            box-shadow: 0 3px 0px rgba(0,0,0,0.05);
+        }
+
+        .member-tag .remove-btn {
+            cursor: pointer;
+            color: var(--accent-red);
+            font-weight: 800;
+            font-size: 1.2rem;
+            transition: transform 0.2s;
+        }
+
+        .member-tag .remove-btn:hover {
+            transform: scale(1.3) rotate(15deg);
+        }
+
+        /* --- 2. 타이머 영역 스타일 --- */
+        .timer-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* 타이머 원형 그래픽 */
+        .timer-circle-container {
+            position: relative;
+            width: 320px;
+            height: 320px;
+            margin: 20px 0;
+        }
+
+        .timer-svg {
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+
+        .timer-bg-circle {
+            fill: none;
+            stroke: #FFF1F6;
+            stroke-width: 12;
+        }
+
+        .timer-progress-circle {
+            fill: none;
+            stroke: var(--primary);
+            stroke-width: 12;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.1s linear, stroke 0.3s;
+        }
+
+        .timer-text-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .timer-display {
+            font-size: 5.5rem;
+            font-weight: normal;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-main);
+            line-height: 1;
+            text-shadow: 2px 2px 0px #fff;
+        }
+
+        /* 귀여운 푸딩 스타일 프레셋 버튼 */
+        .quick-presets {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .preset-btn {
+            background-color: #FFF;
+            border: 3px solid var(--primary-light);
+            color: var(--primary);
+            padding: 12px 6px;
+            border-radius: 20px;
+            font-size: 1.2rem;
+            font-family: var(--font-family);
+            cursor: pointer;
+            transition: all 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.3);
+            box-shadow: 0 6px 0px var(--primary-light);
+        }
+
+        .preset-btn:hover {
+            background-color: var(--primary-light);
+            color: #FFF;
+        }
+
+        .preset-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0px var(--primary-light);
+        }
+
+        /* 커스텀 시간 입력기 */
+        .custom-time-setter {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+            margin-bottom: 25px;
+            background: #E8F5FF;
+            padding: 16px;
+            border-radius: 30px;
+            border: 4px dashed #9AD0FF;
+        }
+
+        .time-input-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .time-input-group input {
+            width: 80px;
+            padding: 8px;
+            font-size: 1.4rem;
+            font-family: var(--font-family);
+            text-align: center;
+            border-radius: 18px;
+            border: 3px solid #FFF;
+            outline: none;
+            color: var(--text-main);
+            box-shadow: 0 4px 0px #D0E4F5;
+        }
+
+        .time-input-group input:focus {
+            border-color: #4A90E2;
+        }
+
+        .time-input-group label {
+            font-size: 1.3rem;
+            color: #5A7E9C;
+        }
+
+        /* 사운드 활성/비활성 스위치 */
+        .sound-toggle-bar {
+            width: 100%;
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 15px;
+            max-width: 1350px;
+        }
+
+        .sound-switch {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.85);
+            padding: 8px 20px;
+            border-radius: 30px;
+            box-shadow: 0 6px 0px rgba(0,0,0,0.04);
+            cursor: pointer;
+            font-size: 1.1rem;
+            border: 3px solid #FFF;
+            transition: all 0.2s;
+        }
+
+        .sound-switch:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0px rgba(0,0,0,0.04);
+        }
+
+        /* --- 팝업창 모달 디자인 (달콤한 스타일) --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(85, 74, 82, 0.4);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal {
+            background: #FFF;
+            width: 90%;
+            max-width: 480px;
+            border-radius: 40px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 30px 0px rgba(0, 0, 0, 0.05), 0 30px 60px rgba(0,0,0,0.25);
+            border: 10px solid var(--primary-light);
+            transform: scale(0.8) translateY(50px);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.475);
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal h2 {
+            font-size: 2.6rem;
+            color: var(--primary);
+            margin-bottom: 12px;
+            text-shadow: 1px 1px 0px #FFF;
+        }
+
+        .modal .winner-display {
+            font-size: 4rem;
+            color: #FF5E9D;
+            margin: 25px 0;
+            padding: 18px;
+            background: #FFF9DC;
+            border-radius: 30px;
+            border: 5px dashed var(--accent-yellow);
+            box-shadow: inset 0 5px 10px rgba(0,0,0,0.05);
+            word-break: break-all;
+            animation: bounce 1.5s infinite ease-in-out;
+        }
+
+        /* 꽃가루(컨페티) 캔버스 */
+        #confettiCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 99;
+        }
+
+        /* 다양한 앙증맞은 애니메이션 모음 */
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(2deg); }
+        }
+
+        @keyframes floating {
+            0% { transform: translateY(0px); }
+            100% { transform: translateY(15px); }
+        }
+
+        @keyframes heart-beat {
+            0% { transform: translateX(-50%) scale(1); }
+            100% { transform: translateX(-50%) scale(1.15); }
+        }
+
+        /* 모바일 디바이스 최적화 미디어 쿼리 */
+        @media (max-width: 968px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+            .roulette-container {
+                width: 330px;
+                height: 330px;
+            }
+            header h1 {
+                font-size: 2.3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1><span class="emoji">🎡</span>돌려돌려 돌림판 & 타이머<span class="emoji">⏱️</span></h1>
+        <p>🍭 우리 반의 톡톡튀는 발표와 집중을 위한 비타민!</p>
+    </header>
+
+    <!-- 사운드 컨트롤바 -->
+    <div class="sound-toggle-bar">
+        <div class="sound-switch" onclick="toggleSound()">
+            <span id="soundIcon" style="font-size:1.3rem;">🔊</span>
+            <span id="soundText" style="font-weight:bold; color:var(--text-main)">소리 켜짐</span>
+        </div>
+    </div>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="main-container">
+        
+        <!-- 왼쪽: 돌림판 카드 -->
+        <section class="card roulette-section">
+            <h2 class="card-title">🎡 해피해피 발표자 뽑기</h2>
+            
+            <div class="roulette-container">
+                <!-- 사랑스러운 하트 포인터 적용 -->
+                <div class="pointer">💖</div>
+                <canvas id="rouletteCanvas" width="500" height="500"></canvas>
+                <!-- 중앙 핀을 웃고있는 노란 별 캐릭터로 변경 -->
+                <div class="center-pin" id="spinCenterBtn" onclick="spinRoulette()">
+                    <span>⭐</span>
+                    <small>GO!</small>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="spinRoulette()">👉 돌림판 신나게 돌리기!</button>
+            </div>
+
+            <!-- 명단 관리자 -->
+            <div class="member-manager">
+                <h3 style="font-size: 1.4rem; margin-bottom: 12px; color: #E05391;">✏️ 참여 멤버 적기</h3>
+                <div class="member-input-area">
+                    <input type="text" id="memberInput" class="text-input" placeholder="이름을 입력하고 엔터 또는 추가 버튼 꾹!" onkeydown="if(event.key === 'Enter') addMember()">
+                    <button class="btn btn-success" style="padding: 8px 24px; font-size:1.2rem;" onclick="addMember()">추가</button>
+                </div>
+                <div class="member-tags" id="memberTags">
+                    <!-- 자바스크립트로 태그 삽입됨 -->
+                </div>
+                <div style="margin-top:14px; display:flex; gap:10px; justify-content:flex-end;">
+                    <button class="btn btn-secondary" style="padding: 6px 14px; font-size:1rem;" onclick="resetToSample('groups')">👥 모둠 세팅</button>
+                    <button class="btn btn-secondary" style="padding: 6px 14px; font-size:1rem;" onclick="resetToSample('students')">🧑‍🎓 학생 세팅</button>
+                    <button class="btn btn-danger" style="padding: 6px 14px; font-size:1rem; background-color:#FF9A94;" onclick="clearMembers()">🧹 몽땅 싹쓸이</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 오른쪽: 디지털 타이머 카드 -->
+        <section class="card timer-section">
+            <h2 class="card-title">⏱️ 째깍째깍 카운트다운</h2>
+
+            <!-- 타이머 서클 그래픽 -->
+            <div class="timer-circle-container">
+                <svg class="timer-svg" viewBox="0 0 100 100">
+                    <circle class="timer-bg-circle" cx="50" cy="50" r="44"></circle>
+                    <circle id="timerProgress" class="timer-progress-circle" cx="50" cy="50" r="44" stroke-dasharray="276.46" stroke-dashoffset="0"></circle>
+                </svg>
+                <div class="timer-text-container">
+                    <div id="timerDisplay" class="timer-display">03:00</div>
+                </div>
+            </div>
+
+            <!-- 시간 프리셋 -->
+            <div class="quick-presets">
+                <button class="preset-btn" onclick="setTimerPreset(30)">30초</button>
+                <button class="preset-btn" onclick="setTimerPreset(60)">1분</button>
+                <button class="preset-btn" onclick="setTimerPreset(180)">3분</button>
+                <button class="preset-btn" onclick="setTimerPreset(300)">5분</button>
+            </div>
+
+            <!-- 커스텀 시간 설정 -->
+            <div class="custom-time-setter">
+                <div class="time-input-group">
+                    <input type="number" id="inputMin" value="3" min="0" max="99" onchange="adjustCustomTime()">
+                    <label for="inputMin">분</label>
+                </div>
+                <div class="time-input-group">
+                    <input type="number" id="inputSec" value="0" min="0" max="59" onchange="adjustCustomTime()">
+                    <label for="inputSec">초</label>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button id="timerControlBtn" class="btn btn-primary" onclick="toggleTimer()">▶️ 시간 달리기</button>
+                <button class="btn btn-danger" onclick="resetTimer()">🔄 다시 맞추기</button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 당첨 결과 모달 팝업 -->
+    <div class="modal-overlay" id="resultModal">
+        <div class="modal">
+            <h2>🎉 오늘의 당첨자! 🎉</h2>
+            <p style="font-size:1.4rem; color:var(--text-muted);">축하해용! 행운의 주인공은?!</p>
+            <div class="winner-display" id="winnerName">홍길동</div>
+            <button class="btn btn-primary" style="font-size:1.4rem; width:100%;" onclick="closeModal()">기쁘게 확인!</button>
+        </div>
+    </div>
+
+    <!-- 꽃가루 전용 캔버스 -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <script>
+        /* ==================== 전역 사운드 매니저 (웹 오디오 API 활용) ==================== */
+        let isSoundEnabled = true;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function toggleSound() {
+            isSoundEnabled = !isSoundEnabled;
+            const icon = document.getElementById('soundIcon');
+            const text = document.getElementById('soundText');
+            if (isSoundEnabled) {
+                icon.textContent = "🔊";
+                text.textContent = "소리 켜짐";
+            } else {
+                icon.textContent = "🔇";
+                text.textContent = "소리 꺼짐";
+            }
+        }
+
+        // 효과음 생성기
+        function playTone(freq, type, duration, vol=0.1) {
+            if (!isSoundEnabled) return;
+            try {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                console.log("Audio Context Error", e);
+            }
+        }
+
+        // 룰렛 째깍째깍 통통 소리
+        function playTickSound() {
+            playTone(1000, 'sine', 0.04, 0.12);
+        }
+        
+        // 타이머 피날레 멜로디
+        function playTimerEndSound() {
+            const now = audioCtx.currentTime;
+            playTone(523.25, 'sine', 0.2, 0.15); // 도
+            setTimeout(() => playTone(659.25, 'sine', 0.2, 0.15), 120); // 미
+            setTimeout(() => playTone(783.99, 'sine', 0.2, 0.15), 240); // 솔
+            setTimeout(() => playTone(1046.50, 'sine', 0.5, 0.25), 360); // 옥타브 도
+        }
+
+        // 발표자 당첨 팡파레
+        function playWinnerSound() {
+            const melody = [523, 659, 783, 1046, 783, 1046];
+            const delays = [0, 80, 160, 240, 360, 480];
+            melody.forEach((freq, idx) => {
+                setTimeout(() => {
+                    playTone(freq, 'triangle', 0.25, 0.15);
+                }, delays[idx]);
+            });
+        }
+
+
+        /* ==================== 1. 돌림판 (룰렛) 로직 ==================== */
+        const rouletteCanvas = document.getElementById('rouletteCanvas');
+        const ctx = rouletteCanvas.getContext('2d');
+        
+        const sampleGroups = ["1모둠 🍊", "2모둠 🍓", "3모둠 🍋", "4모둠 🍇", "5모둠 🍈", "6모둠 🍒"];
+        const sampleStudents = ["민준이 🍀", "서연이 🌸", "예준이 ⚽", "지우 🧸", "도윤이 🚀", "하은이 🎀", "민재 🎨", "수아 🪁"];
+        
+        let members = [...sampleGroups];
+        
+        // 아주 달콤하고 부드러운 마카롱 파스텔 색상셋
+        const colors = [
+            '#FFB3D1', '#FFE396', '#FFF89A', '#CCFFB4', 
+            '#B4F8FF', '#BFD1FF', '#E1BEE7', '#FFCBE7',
+            '#FFDECF', '#E1F5FE', '#EDE7F6', '#E8F5E9'
+        ];
+
+        let startAngle = 0;
+        let isSpinning = false;
+
+        function initRoulette() {
+            drawRoulette();
+            updateMemberTags();
+        }
+
+        function drawRoulette() {
+            const numSegments = members.length;
+            if (numSegments === 0) {
+                ctx.clearRect(0, 0, rouletteCanvas.width, rouletteCanvas.height);
+                ctx.beginPath();
+                ctx.arc(250, 250, 220, 0, 2 * Math.PI);
+                ctx.fillStyle = '#FFEAF3';
+                ctx.fill();
+                ctx.strokeStyle = '#FFC6DF';
+                ctx.lineWidth = 6;
+                ctx.stroke();
+                ctx.fillStyle = '#8E7C77';
+                ctx.font = 'bold 24px "Jua"';
+                ctx.textAlign = 'center';
+                ctx.fillText('오른쪽 명단에 이름을 넣어주세요! 🎈', 250, 250);
+                return;
+            }
+
+            const arcSize = (2 * Math.PI) / numSegments;
+            ctx.clearRect(0, 0, rouletteCanvas.width, rouletteCanvas.height);
+
+            for (let i = 0; i < numSegments; i++) {
+                const angle = startAngle + i * arcSize;
+                
+                // 부채꼴 구역
+                ctx.beginPath();
+                ctx.arc(250, 250, 235, angle, angle + arcSize);
+                ctx.lineTo(250, 250);
+                ctx.fillStyle = colors[i % colors.length];
+                ctx.fill();
+                
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+
+                // 글씨 쓰기
+                ctx.save();
+                ctx.translate(250, 250);
+                ctx.rotate(angle + arcSize / 2);
+                
+                ctx.fillStyle = '#4A3E3D';
+                let fontSize = numSegments > 12 ? '1.4rem' : '1.8rem';
+                ctx.font = `normal ${fontSize} "Jua"`;
+                ctx.textAlign = 'right';
+                
+                ctx.fillText(members[i], 215, 10);
+                ctx.restore();
+            }
+        }
+
+        function spinRoulette() {
+            if (isSpinning || members.length === 0) return;
+            isSpinning = true;
+            
+            const spinVelocity = Math.random() * 25 + 35;
+            let currentVelocity = spinVelocity;
+            const friction = 0.985;
+            
+            let lastTickAngle = startAngle;
+            const segmentArc = (2 * Math.PI) / members.length;
+
+            function animateSpin() {
+                if (currentVelocity < 0.15) {
+                    isSpinning = false;
+                    determineWinner();
+                    return;
+                }
+                
+                startAngle += currentVelocity * (Math.PI / 180);
+                startAngle %= (2 * Math.PI);
+                
+                currentVelocity *= friction;
+
+                const relativeStartAngle = (startAngle + Math.PI / 2) % (2 * Math.PI);
+                const progressSegments = Math.floor(relativeStartAngle / segmentArc);
+                const lastProgressSegments = Math.floor((lastTickAngle + Math.PI / 2) % (2 * Math.PI) / segmentArc);
+                
+                if (progressSegments !== lastProgressSegments) {
+                    playTickSound();
+                }
+
+                lastTickAngle = startAngle;
+                drawRoulette();
+                requestAnimationFrame(animateSpin);
+            }
+
+            animateSpin();
+        }
+
+        function determineWinner() {
+            const numSegments = members.length;
+            const arcSize = (2 * Math.PI) / numSegments;
+            
+            let targetAngle = (1.5 * Math.PI - startAngle) % (2 * Math.PI);
+            if (targetAngle < 0) targetAngle += 2 * Math.PI;
+            
+            const winnerIndex = Math.floor(targetAngle / arcSize) % numSegments;
+            const winner = members[winnerIndex];
+
+            playWinnerSound();
+            showModal(winner);
+            startConfetti();
+        }
+
+        function updateMemberTags() {
+            const container = document.getElementById('memberTags');
+            container.innerHTML = '';
+            members.forEach((member, idx) => {
+                const tag = document.createElement('div');
+                tag.className = 'member-tag';
+                tag.innerHTML = `
+                    <span>${member}</span>
+                    <span class="remove-btn" onclick="deleteMember(${idx})">&times;</span>
+                `;
+                container.appendChild(tag);
+            });
+        }
+
+        function addMember() {
+            const input = document.getElementById('memberInput');
+            const val = input.value.trim();
+            if (val === '') return;
+            members.push(val);
+            input.value = '';
+            initRoulette();
+        }
+
+        function deleteMember(index) {
+            members.splice(index, 1);
+            initRoulette();
+        }
+
+        function clearMembers() {
+            members = [];
+            initRoulette();
+        }
+
+        function resetToSample(type) {
+            if (type === 'groups') {
+                members = [...sampleGroups];
+            } else {
+                members = [...sampleStudents];
+            }
+            initRoulette();
+        }
+
+
+        /* ==================== 2. 디지털 타이머 로직 ==================== */
+        let timerDuration = 180;
+        let timeRemaining = 180;
+        let timerInterval = null;
+        let isTimerRunning = false;
+
+        const timerDisplay = document.getElementById('timerDisplay');
+        const timerProgress = document.getElementById('timerProgress');
+        const timerControlBtn = document.getElementById('timerControlBtn');
+        const inputMin = document.getElementById('inputMin');
+        const inputSec = document.getElementById('inputSec');
+
+        const totalDasharray = 276.46;
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeRemaining / 60);
+            const seconds = timeRemaining % 60;
+            
+            timerDisplay.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            
+            const progressFraction = timeRemaining / timerDuration;
+            const offset = totalDasharray * (1 - progressFraction);
+            timerProgress.style.strokeDashoffset = isNaN(offset) ? 0 : offset;
+
+            if (progressFraction <= 0.15) {
+                timerProgress.style.stroke = 'var(--accent-red)';
+            } else {
+                timerProgress.style.stroke = 'var(--primary)';
+            }
+        }
+
+        function toggleTimer() {
+            if (isTimerRunning) {
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                timerControlBtn.textContent = '▶️ 계속하기';
+                timerControlBtn.className = 'btn btn-primary';
+            } else {
+                if (timeRemaining <= 0) return;
+                isTimerRunning = true;
+                timerControlBtn.textContent = '⏸️ 잠깐쉼';
+                timerControlBtn.className = 'btn btn-secondary';
+                
+                timerInterval = setInterval(() => {
+                    timeRemaining--;
+                    if (timeRemaining < 10 && timeRemaining > 0) {
+                        playTickSound();
+                    }
+                    updateTimerDisplay();
+
+                    if (timeRemaining <= 0) {
+                        clearInterval(timerInterval);
+                        isTimerRunning = false;
+                        playTimerEndSound();
+                        timerControlBtn.textContent = '▶️ 시간 달리기';
+                        timerControlBtn.className = 'btn btn-primary';
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            timeRemaining = timerDuration;
+            timerControlBtn.textContent = '▶️ 시간 달리기';
+            timerControlBtn.className = 'btn btn-primary';
+            updateTimerDisplay();
+        }
+
+        function setTimerPreset(seconds) {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            timerDuration = seconds;
+            timeRemaining = seconds;
+            timerControlBtn.textContent = '▶️ 시간 달리기';
+            timerControlBtn.className = 'btn btn-primary';
+            
+            inputMin.value = Math.floor(seconds / 60);
+            inputSec.value = seconds % 60;
+
+            updateTimerDisplay();
+        }
+
+        function adjustCustomTime() {
+            let m = parseInt(inputMin.value) || 0;
+            let s = parseInt(inputSec.value) || 0;
+            
+            if (m < 0) m = 0;
+            if (s < 0) s = 0;
+            if (s > 59) {
+                m += Math.floor(s / 60);
+                s = s % 60;
+                inputMin.value = m;
+                inputSec.value = s;
+            }
+
+            const total = m * 60 + s;
+            timerDuration = total;
+            timeRemaining = total;
+            updateTimerDisplay();
+        }
+
+
+        /* ==================== 3. 당첨 모달 & 꽃가루(Confetti) 로직 ==================== */
+        const resultModal = document.getElementById('resultModal');
+        const winnerName = document.getElementById('winnerName');
+        const confettiCanvas = document.getElementById('confettiCanvas');
+        const confCtx = confettiCanvas.getContext('2d');
+        let confAnimFrame;
+
+        function showModal(name) {
+            winnerName.textContent = name;
+            resultModal.classList.add('active');
+        }
+
+        function closeModal() {
+            resultModal.classList.remove('active');
+            stopConfetti();
+        }
+
+        let particles = [];
+        const numParticles = 120;
+        const confColors = ['#FFADAD', '#FFD6A5', '#FDFFB6', '#CAFFBF', '#9BF6FF', '#A0C4FF', '#BDB2FF', '#FFC6FF'];
+
+        class ConfettiParticle {
+            constructor() {
+                this.x = Math.random() * confettiCanvas.width;
+                this.y = Math.random() * confettiCanvas.height - confettiCanvas.height;
+                this.size = Math.random() * 12 + 10; // 꽃가루도 더 큼직하고 귀엽게 변경
+                this.color = confColors[Math.floor(Math.random() * confColors.length)];
+                this.speed = Math.random() * 4 + 3;
+                this.angle = Math.random() * 360;
+                this.spinSpeed = Math.random() * 6 - 3;
+            }
+            update() {
+                this.y += this.speed;
+                this.angle += this.spinSpeed;
+                if (this.y > confettiCanvas.height) {
+                    this.y = -20;
+                    this.x = Math.random() * confettiCanvas.width;
+                }
+            }
+            draw() {
+                confCtx.save();
+                confCtx.translate(this.x, this.y);
+                confCtx.rotate(this.angle * Math.PI / 180);
+                confCtx.fillStyle = this.color;
+                // 하트/별 모양 느낌의 귀여운 사각형 그리깅
+                confCtx.beginPath();
+                confCtx.arc(0, 0, this.size / 2, 0, Math.PI * 2);
+                confCtx.fill();
+                confCtx.restore();
+            }
+        }
+
+        function resizeConfettiCanvas() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+
+        function startConfetti() {
+            resizeConfettiCanvas();
+            particles = [];
+            for (let i = 0; i < numParticles; i++) {
+                particles.push(new ConfettiParticle());
+            }
+            animateConfetti();
+        }
+
+        function animateConfetti() {
+            confCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            confAnimFrame = requestAnimationFrame(animateConfetti);
+        }
+
+        function stopConfetti() {
+            cancelAnimationFrame(confAnimFrame);
+            confCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+
+        window.addEventListener('resize', () => {
+            if (resultModal.classList.contains('active')) {
+                resizeConfettiCanvas();
+            }
+        });
+
+
+        /* ==================== 초기 설정 ==================== */
+        window.onload = function() {
+            initRoulette();
+            setTimerPreset(180);
+        };
+    </script>
+</body>
+</html>
